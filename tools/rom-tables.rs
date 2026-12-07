@@ -8,7 +8,8 @@ edition = "2024"
 //!
 //! Usage: `cargo +nightly -Zscript tools/rom-tables.rs <esp-rom-elfs checkout>`
 //!
-//! Revisions come from the checkout's release list, with the corrections in `FIXES`.
+//! Revisions come from the checkout's release list, with the corrections in `FIXES` and
+//! `DROPPED`.
 //! Entries in a chip file that no ELF covers are kept, and reported.
 
 use std::{
@@ -26,6 +27,13 @@ const FIXES: &[(&str, u32, &str)] = &[
     ("esp32c5", 104, "esp32c5eco5/eagle.hp.rom.out"),
     // Pre-v1.0 ROM, not in the release.
     ("esp32c61", 0, "esp32c61/eagle.hp.rom.out"),
+];
+
+/// `(chip, revision)` release entries whose ROM does not match every chip they cover.
+const DROPPED: &[(&str, u32)] = &[
+    // A v0.1 chip has its data table at 0x4001BD84, not at the 0x4001BD4C of this ELF, and no
+    // v0.1 ELF exists.
+    ("esp32h4", 0),
 ];
 
 #[derive(Clone, PartialEq)]
@@ -118,6 +126,11 @@ fn read_release_config(rom_elfs: &Path) -> Result<BTreeMap<String, BTreeMap<u32,
 
     for (chip, rev, elf) in FIXES {
         add(chip, *rev, elf);
+    }
+    for (chip, rev) in DROPPED {
+        if let Some(revs) = releases.get_mut(*chip) {
+            revs.remove(rev);
+        }
     }
 
     Ok(releases)
