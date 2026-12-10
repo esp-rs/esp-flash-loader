@@ -21,7 +21,10 @@ rustflags = [
 
 [target.'cfg(target_arch = "xtensa")']
 rustflags = [
-    "-C", "linker=rust-lld"
+    "-C", "linker=rust-lld",
+    # Read-only data is in IRAM, which the ESP32 can only read with 32-bit loads.
+    # A lookup table can have 8- or 16-bit entries, which fault there.
+    "-C", "jump-tables=no",
 ]
 
 [unstable]
